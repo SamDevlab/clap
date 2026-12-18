@@ -1,0 +1,33 @@
+name: Lab clap #6600 PowerShell positional completions
+on:
+  push:
+    branches: [lab/clap-6600-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-clap-complete:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run clap_complete tests (check current snapshots)
+        id: test_before
+        continue-on-error: true
+        run: |
+          cargo test -p clap_complete --test testsuite powershell
+      - name: Show snapshot diff if snapshots changed
+        if: steps.test_before.outcome == 'failure'
+        run: |
+          SNAPSHOTS=overwrite cargo test -p clap_complete --test testsuite powershell
+          git diff clap_complete/tests/snapshots/
+      - name: Run full clap_complete test suite
+        run: |
+          cargo test -p clap_complete
